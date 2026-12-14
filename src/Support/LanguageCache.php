@@ -18,6 +18,14 @@ use Illuminate\Translation\Translator;
  */
 class LanguageCache
 {
+    /**
+     * Languages of the current process, so repeated lookups in one request
+     * (fallback locales, validation rules, views) do not hit the cache store.
+     */
+    protected mixed $languages = null;
+
+    protected bool $languagesLoaded = false;
+
     public function __construct(
         protected CacheFactory $cache,
         protected Config $config,
@@ -61,11 +69,18 @@ class LanguageCache
      */
     public function rememberLanguages(Closure $callback): mixed
     {
-        return $this->remember($this->key('languages'), $callback);
+        if (!$this->languagesLoaded) {
+            $this->languages = $this->remember($this->key('languages'), $callback);
+            $this->languagesLoaded = true;
+        }
+
+        return $this->languages;
     }
 
     public function forgetLanguages(): void
     {
+        $this->forgetLoadedLanguages();
+
         if ($this->enabled()) {
             $this->store()->forget($this->key('languages'));
         }
@@ -76,10 +91,18 @@ class LanguageCache
      */
     public function flush(): void
     {
+        $this->forgetLoadedLanguages();
+
         $store = $this->store();
         $versionKey = $this->prefix() . ':version';
 
         $store->forever($versionKey, (int) $store->get($versionKey, 1) + 1);
+    }
+
+    public function forgetLoadedLanguages(): void
+    {
+        $this->languages = null;
+        $this->languagesLoaded = false;
     }
 
     /**

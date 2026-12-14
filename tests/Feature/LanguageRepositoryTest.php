@@ -2,6 +2,11 @@
 
 namespace Nwidart\Modules\Language\Tests\Feature;
 
+use Illuminate\Contracts\Queue\Job;
+use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Mockery;
 use Nwidart\Modules\Language\Contracts\LanguageRepositoryInterface;
 use Nwidart\Modules\Language\Models\Language;
 use Nwidart\Modules\Language\Tests\TestCase;
@@ -61,6 +66,25 @@ class LanguageRepositoryTest extends TestCase
 
         Language::query()->where('language_code', 'vi')->firstOrFail()->delete();
         $this->assertCount(1, $repository->all());
+    }
+
+    public function test_languages_are_kept_for_the_request_and_reloaded_for_the_next_job(): void
+    {
+        Language::factory()->create(['language_code' => 'en', 'name' => 'English']);
+        $repository = $this->repository();
+        $this->assertCount(1, $repository->all());
+
+        // Another process adds a language and clears the shared cache.
+        DB::table('languages')->insert(['language_code' => 'vi', 'name' => 'Tiếng Việt']);
+        Cache::flush();
+
+        $this->assertCount(1, $repository->all());
+
+        $job = Mockery::mock(Job::class);
+        $job->allows('payload')->andReturn([]);
+        event(new JobProcessing('sync', $job));
+
+        $this->assertCount(2, $repository->all());
     }
 
     public function test_entity_contract(): void

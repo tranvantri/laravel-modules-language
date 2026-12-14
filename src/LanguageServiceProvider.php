@@ -4,6 +4,8 @@ namespace Nwidart\Modules\Language;
 
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Translation\Loader;
+use Illuminate\Foundation\Http\Events\RequestHandled;
+use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\ServiceProvider;
 use Nwidart\Modules\Language\Contracts\LanguageRepositoryInterface;
 use Nwidart\Modules\Language\Contracts\TranslationManagerInterface;
@@ -54,5 +56,11 @@ class LanguageServiceProvider extends ServiceProvider
         ], 'config');
 
         $this->app->register(BootstrapServiceProvider::class);
+
+        // Long-running workers (queue, Octane) must see language changes made by other processes.
+        $this->app['events']->listen(
+            [RequestHandled::class, JobProcessing::class],
+            fn () => $this->app->make(LanguageCache::class)->forgetLoadedLanguages(),
+        );
     }
 }
