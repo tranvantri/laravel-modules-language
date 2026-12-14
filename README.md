@@ -8,6 +8,7 @@ Works with [nwidart/laravel-modules](https://github.com/nWidart/laravel-modules)
 - Rows in the database override file lines per locale, namespace, group and key.
 - Database lines are cached per group; saving or deleting a line clears exactly that group.
 - Import (files → database) and export (database → files) in both directions; on a duplicate key the source wins, keys that exist only on the target side are kept.
+- Translated model content (posts, pages, products...): any model stores chosen fields per locale, with fallback to the default language, per-locale slugs and form validation rules.
 
 ## Install
 
@@ -29,6 +30,7 @@ php artisan vendor:publish --provider="Nwidart\Modules\Language\LanguageServiceP
 | `cache.ttl` | 7 days | `null` keeps entries until they are invalidated |
 | `tables.translations` | `language_translations` | |
 | `tables.languages` | `languages` | |
+| `tables.model_translations` | `language_model_translations` | Translated model fields |
 | `import_chunk_size` | `500` | Rows per query when importing |
 | `export_path` | `lang_path()` | Where application lines are exported; module lines go to the module's own lang folder |
 
@@ -146,6 +148,75 @@ A typical flow: translators edit in the admin on staging, `modules:language-data
 writes the files, the files are committed and deployed, so every environment (CI, tests, a fresh
 database) has the translations.
 
+## Translatable models
+
+Interface strings live in language files; content that admins write (blog posts,
+pages, products, categories...) lives in the database. Any model can store chosen
+fields per locale in the shared `language_model_translations` table. The fields are
+not columns of the model's own table.
+
+```php
+use Nwidart\Modules\Language\Attributes\Translatable;
+use Nwidart\Modules\Language\Attributes\TranslatedSlug;
+use Nwidart\Modules\Language\Concerns\HasTranslatedSlugs;
+use Nwidart\Modules\Language\Concerns\HasTranslations;
+
+#[Translatable(['title', 'slug', 'excerpt', 'body'])]
+#[TranslatedSlug('slug', from: 'title')]   // optional
+class Post extends Model
+{
+    use HasTranslations;
+    use HasTranslatedSlugs;                  // optional
+}
+```
+
+Integer and UUID keys both work.
+
+| | |
+|---|---|
+| `$post->fillTranslations(['en' => [...], 'vi' => [...]])->save()` | Set several locales; written on `save()` |
+| `$post->setTranslations('vi', ['title' => '...'])`, `setTranslation('title', 'vi', '...')` | One locale / one field; an empty value deletes it |
+| `$post->forgetLocale('vi')->save()` | Remove a language from the model |
+| `$post->title`, `$post->title = '...'` | Read / write in the current locale |
+| `$post->translate('title', 'vi')` | Falls back to the default language, then `app.fallback_locale`; pass `false` as third argument to disable |
+| `$post->translatedLocaleFor('title')` | The locale the value actually came from (to show "not translated yet") |
+| `$post->getTranslations()`, `translatedLocales()`, `missingLocales()` | For admin screens; `missingLocales()` lists active languages without content |
+| `Post::whereTranslation('slug', $slug, 'vi')` | Find by a translated value |
+| `Post::orderByTranslation('title')` | Sort, using the default language where a locale is missing |
+| `Post::withTranslations()` | Eager load only the current locale and its fallbacks; `with('translations')` loads all |
+
+`#[TranslatedSlug]` makes the slug from the source field when it is empty and keeps it
+unique per model type and locale (`hello`, `hello-2`). Latin text becomes ASCII
+(`Xin chào` → `xin-chao`); other scripts keep their letters (`こんにちは-世界`).
+A slug that was set stays when the title changes.
+
+Validation for a form that posts `translations[{locale}][{field}]`:
+
+```php
+use Nwidart\Modules\Language\Support\TranslationRules;
+
+public function rules(): array
+{
+    return [
+        'status' => ['required', 'in:draft,published'],
+        ...TranslationRules::make([
+            'title' => 'required|string|max:255',
+            'slug' => 'nullable|string|max:255',
+            'body' => 'required|string',
+        ]),
+    ];
+}
+
+public function attributes(): array
+{
+    return TranslationRules::attributes(['title', 'slug', 'body']);
+}
+```
+
+The rules apply as written to the default language. Every other active language is
+optional as a whole; once one of its fields is filled, its required fields are
+required. Locales that are not active and unknown fields are rejected.
+
 ## Upgrading from the `phrases` table
 
 The `create_language_translations_table` migration copies every row of the old
@@ -159,4 +230,10 @@ left in place; drop it once you have checked the data. `Phrase`, `TranslationInt
 ```bash
 composer test
 composer analyse
+```
+
+The suite runs on sqlite in memory. To run it on MySQL:
+
+```bash
+TEST_DB_CONNECTION=mysql TEST_DB_PORT=3307 TEST_DB_DATABASE=modules_language_test TEST_DB_USERNAME=demo TEST_DB_PASSWORD=secret composer test
 ```

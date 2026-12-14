@@ -11,6 +11,10 @@ class LegacyPhrasesMigrationTest extends TestCase
 {
     public function test_old_phrases_are_copied_one_row_per_locale(): void
     {
+        if (DB::getDriverName() !== 'sqlite') {
+            $this->markTestSkipped('Creates a table inside the test transaction, which MySQL commits implicitly.');
+        }
+
         // The table created by older versions of this package.
         Schema::create('phrases', function (Blueprint $table) {
             $table->id();

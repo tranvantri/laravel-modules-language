@@ -6,6 +6,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Nwidart\Modules\Language\Contracts\TranslationManagerInterface;
 use Nwidart\Modules\Language\LanguageServiceProvider;
+use Nwidart\Modules\Language\Models\Language;
 use Orchestra\Testbench\TestCase as BaseTestCase;
 
 abstract class TestCase extends BaseTestCase
@@ -34,11 +35,51 @@ abstract class TestCase extends BaseTestCase
         $app['config']->set('app.fallback_locale', 'en');
         $app['config']->set('cache.default', 'array');
         $app['config']->set('database.default', 'testing');
-        $app['config']->set('database.connections.testing', [
+        $app['config']->set('database.connections.testing', $this->testConnection());
+    }
+
+    /**
+     * sqlite in memory; TEST_DB_CONNECTION=mysql runs the suite against MySQL.
+     *
+     * @return array<string, mixed>
+     */
+    protected function testConnection(): array
+    {
+        if (env('TEST_DB_CONNECTION') === 'mysql') {
+            return [
+                'driver' => 'mysql',
+                'host' => env('TEST_DB_HOST', '127.0.0.1'),
+                'port' => env('TEST_DB_PORT', '3306'),
+                'database' => env('TEST_DB_DATABASE', 'modules_language_test'),
+                'username' => env('TEST_DB_USERNAME', 'root'),
+                'password' => env('TEST_DB_PASSWORD', ''),
+                'charset' => 'utf8mb4',
+                'collation' => 'utf8mb4_unicode_ci',
+                'prefix' => '',
+            ];
+        }
+
+        return [
             'driver' => 'sqlite',
             'database' => ':memory:',
             'prefix' => '',
-        ]);
+        ];
+    }
+
+    protected function defineDatabaseMigrations(): void
+    {
+        $this->loadMigrationsFrom(__DIR__ . '/database/migrations');
+    }
+
+    /**
+     * en (default), vi and ja active, fr inactive.
+     */
+    protected function seedLanguages(): void
+    {
+        Language::factory()->default()->create(['language_code' => 'en', 'name' => 'English']);
+        Language::factory()->create(['language_code' => 'vi', 'name' => 'Tiếng Việt']);
+        Language::factory()->create(['language_code' => 'ja', 'name' => '日本語']);
+        Language::factory()->inactive()->create(['language_code' => 'fr', 'name' => 'Français']);
     }
 
     protected function setUp(): void

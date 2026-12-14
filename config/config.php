@@ -33,6 +33,8 @@ return [
     'tables' => [
         'languages' => 'languages',
         'translations' => 'language_translations',
+        // Translated model fields (HasTranslations), one row per model, locale and field.
+        'model_translations' => 'language_model_translations',
     ],
 
     /*
