@@ -9,24 +9,35 @@ use Nwidart\Modules\Language\Contracts\TranslationManagerInterface;
 
 #[Signature('modules:language-file-to-database
     {--filters=* : Only these namespaces ("*" for the application lang folder)}
-    {--force : Overwrite lines that already exist in the database}')]
-#[Description('Copy language files into the database (existing lines are kept unless --force).')]
+    {--locales=* : Only these locales}
+    {--keep-existing : When a key exists on both sides, keep the database value}')]
+#[Description('Import language files into the database (on duplicate keys the file wins unless --keep-existing).')]
 class LanguageFileToDatabaseCommand extends Command
 {
     public function handle(TranslationManagerInterface $manager): int
     {
-        /** @var string[] $filters */
-        $filters = array_values(array_filter((array) $this->option('filters'), 'is_string'));
-        $force = (bool) $this->option('force');
+        $keepExisting = (bool) $this->option('keep-existing');
 
-        $written = $manager->import($filters, $force);
+        $written = $manager->import(
+            $this->listOption('filters'),
+            $this->listOption('locales'),
+            !$keepExisting,
+        );
 
         $this->components->info(sprintf(
-            '%d translation lines %s.',
+            '%d translation lines imported (%s).',
             $written,
-            $force ? 'written (existing lines overwritten)' : 'added (existing lines kept)',
+            $keepExisting ? 'existing database lines kept' : 'existing database lines overwritten',
         ));
 
         return self::SUCCESS;
+    }
+
+    /**
+     * @return list<string>
+     */
+    protected function listOption(string $name): array
+    {
+        return array_values(array_filter((array) $this->option($name), 'is_string'));
     }
 }

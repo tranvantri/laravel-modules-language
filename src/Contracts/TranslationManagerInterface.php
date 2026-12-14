@@ -3,6 +3,7 @@
 namespace Nwidart\Modules\Language\Contracts;
 
 use Nwidart\Modules\Language\Models\Translation;
+use Nwidart\Modules\Language\Support\ExportResult;
 
 /**
  * What an admin screen needs to manage translations.
@@ -15,6 +16,8 @@ interface TranslationManagerInterface
 {
     /**
      * Create or replace the database line that overrides the file line.
+     *
+     * @throws \InvalidArgumentException When locale, group or namespace is not a safe file name.
      */
     public function put(string $locale, string $group, string $key, string $value, string $namespace = '*'): Translation;
 
@@ -67,13 +70,29 @@ interface TranslationManagerInterface
     /**
      * Copy lines from the language files into the database.
      *
-     * Lines that already exist in the database are kept unless $overwrite is true,
-     * so edits made in the admin survive a new import.
+     * A key that exists on both sides takes the file value; pass $overwrite
+     * false to keep the database value instead. Database lines that have no
+     * file line are never touched.
      *
      * @param string[] $namespaces Only these namespaces ("*" for the application); empty means all.
+     * @param string[] $locales Only these locales; empty means all.
      * @return int Number of rows written.
      */
-    public function import(array $namespaces = [], bool $overwrite = false): int;
+    public function import(array $namespaces = [], array $locales = [], bool $overwrite = true): int;
+
+    /**
+     * Write database lines into the language files.
+     *
+     * Application lines go to lang/ (or modules-language.export_path), module
+     * lines to the folder the module registered with loadTranslationsFrom().
+     * A key that exists on both sides takes the database value; pass $overwrite
+     * false to keep the file value instead. File lines that have no database
+     * line are never touched. Database rows are not changed.
+     *
+     * @param string[] $namespaces Only these namespaces ("*" for the application); empty means all.
+     * @param string[] $locales Only these locales; empty means all.
+     */
+    public function export(array $namespaces = [], array $locales = [], bool $overwrite = true): ExportResult;
 
     /**
      * Drop every cached translation.

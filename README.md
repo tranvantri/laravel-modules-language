@@ -7,7 +7,7 @@ Works with [nwidart/laravel-modules](https://github.com/nWidart/laravel-modules)
 - Language files stay the source: Laravel, vendor, module and app lines work as usual.
 - Rows in the database override file lines per locale, namespace, group and key.
 - Database lines are cached per group; saving or deleting a line clears exactly that group.
-- Importing files never overwrites lines edited in the admin unless you ask for it.
+- Import (files → database) and export (database → files) in both directions; on a duplicate key the source wins, keys that exist only on the target side are kept.
 
 ## Install
 
@@ -30,6 +30,7 @@ php artisan vendor:publish --provider="Nwidart\Modules\Language\LanguageServiceP
 | `tables.translations` | `language_translations` | |
 | `tables.languages` | `languages` | |
 | `import_chunk_size` | `500` | Rows per query when importing |
+| `export_path` | `lang_path()` | Where application lines are exported; module lines go to the module's own lang folder |
 
 ## Modules
 
@@ -94,19 +95,56 @@ $languages->findByCode('vi');
 
 The list is cached and refreshed when a `Language` is saved or deleted.
 
-## Commands
+## Import and export
+
+| | Source → target | Duplicate key (default) | With `keep-existing` |
+|---|---|---|---|
+| Import | files → database | file value wins | database value kept |
+| Export | database → files | database value wins | file value kept |
+
+Keys that exist only on the target side are always kept: both directions merge, they never replace a
+whole group. Export never changes database rows; import never changes files.
 
 ```bash
-# Copy file lines into the database; lines already there are kept.
 php artisan modules:language-file-to-database
-php artisan modules:language-file-to-database --filters=blog --filters='*'
-php artisan modules:language-file-to-database --force   # overwrite database lines with file lines
+php artisan modules:language-file-to-database --filters=vehicle --filters='*' --locales=vi
+php artisan modules:language-file-to-database --keep-existing
+
+php artisan modules:language-database-to-file
+php artisan modules:language-database-to-file --filters=vehicle --locales=vi
+php artisan modules:language-database-to-file --keep-existing
 
 # Clear only this package's cache.
 php artisan modules:language-cache-clear
 ```
 
-Importing is optional: the database only needs the lines you want to change.
+```php
+$manager->import(namespaces: ['vehicle'], locales: ['vi'], overwrite: true);   // int rows written
+
+$result = $manager->export(namespaces: ['vehicle'], locales: ['vi'], overwrite: true);
+$result->files;    // files written
+$result->lines;    // database lines exported
+$result->skipped;  // e.g. namespaces with no lang folder registered
+```
+
+Export writes:
+
+| Namespace / group | File |
+|---|---|
+| `*` / `messages` | `lang/vi/messages.php` |
+| `*` / `admin/users` | `lang/vi/admin/users.php` |
+| `*` / `*` (JSON) | `lang/vi.json` |
+| `vehicle` / `messages` | the folder given to `loadTranslationsFrom(..., 'vehicle')`, e.g. `app/Modules/Vehicle/lang/vi/messages.php` |
+
+Dotted keys become nested arrays, files are written atomically (temporary file + rename), and a
+target file that does not contain a translation array stops the export instead of being overwritten.
+A namespace without a registered lang folder is skipped and reported. Locale, namespace and group
+names are restricted to letters, digits, `_`, `-` (and `/` between group segments), so database
+content can never write outside the lang folders; `put()` rejects other names.
+
+A typical flow: translators edit in the admin on staging, `modules:language-database-to-file`
+writes the files, the files are committed and deployed, so every environment (CI, tests, a fresh
+database) has the translations.
 
 ## Upgrading from the `phrases` table
 

@@ -1,6 +1,7 @@
 <?php
 
 use Nwidart\Modules\Language\Commands\ClearTranslationCacheCommand;
+use Nwidart\Modules\Language\Commands\LanguageDatabaseToFileCommand;
 use Nwidart\Modules\Language\Commands\LanguageFileToDatabaseCommand;
 
 return [
@@ -36,13 +37,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Import
+    | Import / export
     |--------------------------------------------------------------------------
     |
-    | Number of rows written per query by the import command.
+    | import_chunk_size: rows written per query when importing files.
+    | export_path: where application lines (namespace "*") are exported;
+    | null means lang_path(). Module lines always go to the folder the module
+    | registered with loadTranslationsFrom().
     |
     */
     'import_chunk_size' => 500,
+
+    'export_path' => null,
 
     /*
     |--------------------------------------------------------------------------
@@ -56,6 +62,7 @@ return [
     */
     'commands' => [
         LanguageFileToDatabaseCommand::class,
+        LanguageDatabaseToFileCommand::class,
         ClearTranslationCacheCommand::class,
     ],
 ];

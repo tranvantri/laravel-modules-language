@@ -28,7 +28,7 @@ abstract class TestCase extends BaseTestCase
      */
     protected function defineEnvironment($app): void
     {
-        $app->useLangPath(__DIR__ . '/fixtures/lang');
+        $app->useLangPath($this->fixturesPath() . '/lang');
 
         $app['config']->set('app.locale', 'en');
         $app['config']->set('app.fallback_locale', 'en');
@@ -49,11 +49,19 @@ abstract class TestCase extends BaseTestCase
     }
 
     /**
+     * Folder with lang/ and modules/ fixtures. Tests that write files use a copy.
+     */
+    protected function fixturesPath(): string
+    {
+        return __DIR__ . '/fixtures';
+    }
+
+    /**
      * Like a module service provider calling loadTranslationsFrom(..., 'blog').
      */
     protected function registerBlogModule(): void
     {
-        $this->app['translator']->addNamespace('blog', __DIR__ . '/fixtures/modules/blog/lang');
+        $this->app['translator']->addNamespace('blog', $this->fixturesPath() . '/modules/blog/lang');
     }
 
     /**

@@ -11,7 +11,10 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Translation\FileLoader;
 use Nwidart\Modules\Language\Contracts\TranslationManagerInterface;
 use Nwidart\Modules\Language\Models\Translation;
+use Nwidart\Modules\Language\Support\ExportResult;
 use Nwidart\Modules\Language\Support\LanguageCache;
+use Nwidart\Modules\Language\Support\TranslationPath;
+use RuntimeException;
 
 class TranslationManager implements TranslationManagerInterface
 {
@@ -25,6 +28,8 @@ class TranslationManager implements TranslationManagerInterface
 
     public function put(string $locale, string $group, string $key, string $value, string $namespace = '*'): Translation
     {
+        TranslationPath::assertValid($locale, $group, $namespace);
+
         return Translation::query()->updateOrCreate(
             ['locale' => $locale, 'namespace' => $namespace, 'group' => $group, 'key' => $key],
             ['value' => $value],
@@ -131,7 +136,7 @@ class TranslationManager implements TranslationManagerInterface
         return $missing;
     }
 
-    public function import(array $namespaces = [], bool $overwrite = false): int
+    public function import(array $namespaces = [], array $locales = [], bool $overwrite = true): int
     {
         $files = $this->loader->fileLoader();
         $now = Date::now();
@@ -142,8 +147,12 @@ class TranslationManager implements TranslationManagerInterface
                 continue;
             }
 
-            foreach ($byGroup as $group => $locales) {
-                foreach ($locales as $locale) {
+            foreach ($byGroup as $group => $groupLocales) {
+                foreach ($groupLocales as $locale) {
+                    if ($locales !== [] && !in_array($locale, $locales, true)) {
+                        continue;
+                    }
+
                     $lines = $this->flatten($files->load($locale, $group, $namespace), $group, $namespace);
 
                     foreach ($lines as $key => $value) {
@@ -178,10 +187,155 @@ class TranslationManager implements TranslationManagerInterface
         return $written;
     }
 
+    public function export(array $namespaces = [], array $locales = [], bool $overwrite = true): ExportResult
+    {
+        $query = Translation::query()
+            ->toBase()
+            ->select(['locale', 'namespace', 'group', 'key', 'value'])
+            ->orderBy('namespace')
+            ->orderBy('group')
+            ->orderBy('locale')
+            ->orderBy('id');
+
+        if ($namespaces !== []) {
+            $query->whereIn('namespace', $namespaces);
+        }
+
+        if ($locales !== []) {
+            $query->whereIn('locale', $locales);
+        }
+
+        /** @var array<string, array<string, array<string, array<string, string>>>> $grouped */
+        $grouped = [];
+
+        foreach ($query->cursor() as $row) {
+            $grouped[(string) $row->namespace][(string) $row->group][(string) $row->locale][(string) $row->key] = (string) $row->value;
+        }
+
+        $hints = $this->loader->namespaces();
+        $files = [];
+        $lineCount = 0;
+        $skipped = [];
+
+        foreach ($grouped as $namespace => $byGroup) {
+            $basePath = $namespace === Translation::DEFAULT_NAMESPACE
+                ? $this->exportPath()
+                : ($hints[$namespace] ?? null);
+
+            if (!is_string($basePath) || !TranslationPath::isValidNamespace($namespace)) {
+                $skipped[] = "{$namespace}: no lang folder registered (call loadTranslationsFrom() for it)";
+
+                continue;
+            }
+
+            foreach ($byGroup as $group => $byLocale) {
+                foreach ($byLocale as $locale => $lines) {
+                    if (!TranslationPath::isValidLocale($locale) || !TranslationPath::isValidGroup($group, $namespace)) {
+                        $skipped[] = "{$namespace}::{$group} ({$locale}): unsafe locale or group name";
+
+                        continue;
+                    }
+
+                    $isJson = $group === Translation::JSON_GROUP;
+                    $path = $isJson
+                        ? "{$basePath}/{$locale}.json"
+                        : "{$basePath}/{$locale}/{$group}.php";
+
+                    $existing = $this->readLangFile($path, $isJson);
+                    $incoming = $isJson ? $lines : Arr::undot($lines);
+
+                    if ($isJson) {
+                        $merged = $overwrite ? array_replace($existing, $incoming) : array_replace($incoming, $existing);
+                    } else {
+                        $merged = $overwrite ? array_replace_recursive($existing, $incoming) : array_replace_recursive($incoming, $existing);
+                    }
+
+                    $this->files->ensureDirectoryExists(dirname($path));
+                    // replace() writes a temporary file and renames it: never a half-written file.
+                    $this->files->replace($path, $isJson ? $this->jsonContents($merged) : $this->phpContents($merged));
+
+                    $files[] = $path;
+                    $lineCount += count($lines);
+                }
+            }
+        }
+
+        $this->cache->resetTranslator();
+
+        return new ExportResult($files, $lineCount, $skipped);
+    }
+
     public function flushCache(): void
     {
         $this->cache->flush();
         $this->cache->resetTranslator();
+    }
+
+    protected function exportPath(): string
+    {
+        $path = $this->config->get('modules-language.export_path');
+
+        return is_string($path) && $path !== '' ? $path : lang_path();
+    }
+
+    /**
+     * @return array<array-key, mixed>
+     */
+    protected function readLangFile(string $path, bool $isJson): array
+    {
+        if (!$this->files->exists($path)) {
+            return [];
+        }
+
+        $lines = $isJson
+            ? json_decode($this->files->get($path), true)
+            : $this->files->getRequire($path);
+
+        if (!is_array($lines)) {
+            // Never overwrite a file we could not read: its lines would be lost.
+            throw new RuntimeException("Cannot export into [{$path}]: it does not contain a translation array.");
+        }
+
+        return $lines;
+    }
+
+    /**
+     * @param array<array-key, mixed> $lines
+     */
+    protected function jsonContents(array $lines): string
+    {
+        return json_encode($lines, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
+    }
+
+    /**
+     * @param array<array-key, mixed> $lines
+     */
+    protected function phpContents(array $lines): string
+    {
+        return "<?php\n\nreturn " . $this->exportArray($lines, 0) . ";\n";
+    }
+
+    /**
+     * var_export() with short arrays and 4-space indentation.
+     *
+     * @param array<array-key, mixed> $array
+     */
+    protected function exportArray(array $array, int $depth): string
+    {
+        if ($array === []) {
+            return '[]';
+        }
+
+        $indent = str_repeat('    ', $depth + 1);
+        $output = "[\n";
+
+        foreach ($array as $key => $value) {
+            $output .= $indent . var_export($key, true) . ' => '
+                . (is_array($value) ? $this->exportArray($value, $depth + 1) : var_export($value, true))
+                . ",\n";
+        }
+
+        return $output . str_repeat('    ', $depth) . ']';
     }
 
     /**

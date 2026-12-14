@@ -20,28 +20,35 @@ class TranslationManagerTest extends TestCase
         $this->assertDatabaseHas('language_translations', ['locale' => 'en', 'namespace' => '*', 'group' => 'validation', 'key' => 'required']);
     }
 
-    public function test_import_keeps_admin_edits(): void
+    public function test_import_overwrites_duplicate_keys_by_default(): void
     {
         $manager = $this->manager();
-        $manager->import();
         $manager->put('vi', 'messages', 'welcome', 'Admin sửa');
+        $manager->put('vi', 'messages', 'db_only', 'Chỉ có trong DB');
 
-        $written = $manager->import();
-
-        $this->assertSame(0, $written);
-        $this->assertSame('Admin sửa', $manager->overrides('vi', 'messages')['welcome']);
-    }
-
-    public function test_import_with_overwrite_replaces_admin_edits(): void
-    {
-        $manager = $this->manager();
         $manager->import();
-        $manager->put('vi', 'messages', 'welcome', 'Admin sửa');
-
-        $manager->import([], true);
         $this->nextRequest();
 
         $this->assertSame('Xin chào', __('messages.welcome', [], 'vi'));
+        $this->assertSame('Chỉ có trong DB', $manager->overrides('vi', 'messages')['db_only']);
+    }
+
+    public function test_import_can_keep_existing_database_lines(): void
+    {
+        $manager = $this->manager();
+        $manager->put('vi', 'messages', 'welcome', 'Admin sửa');
+
+        $manager->import([], [], false);
+
+        $this->assertSame('Admin sửa', $manager->overrides('vi', 'messages')['welcome']);
+        $this->assertSame('Tiêu đề lồng', $manager->overrides('vi', 'messages')['nested.title']);
+    }
+
+    public function test_import_locale_filter(): void
+    {
+        $this->manager()->import([], ['vi']);
+
+        $this->assertSame(['vi'], Translation::query()->distinct()->pluck('locale')->all());
     }
 
     public function test_import_filter_only_touches_the_given_namespaces(): void
@@ -65,13 +72,14 @@ class TranslationManagerTest extends TestCase
     {
         $this->manager()->put('vi', 'messages', 'welcome', 'Admin sửa');
 
-        $this->artisan('modules:language-file-to-database', ['--filters' => ['*']])->assertSuccessful();
+        $this->artisan('modules:language-file-to-database', ['--filters' => ['*'], '--keep-existing' => true])->assertSuccessful();
         $this->assertSame('Admin sửa', $this->manager()->overrides('vi', 'messages')['welcome']);
         $this->assertDatabaseMissing('language_translations', ['namespace' => 'blog']);
 
-        $this->artisan('modules:language-file-to-database', ['--force' => true])->assertSuccessful();
+        $this->artisan('modules:language-file-to-database', ['--locales' => ['vi']])->assertSuccessful();
         $this->assertSame('Xin chào', $this->manager()->overrides('vi', 'messages')['welcome']);
-        $this->assertDatabaseHas('language_translations', ['namespace' => 'blog']);
+        $this->assertDatabaseHas('language_translations', ['namespace' => 'blog', 'locale' => 'vi']);
+        $this->assertDatabaseMissing('language_translations', ['namespace' => 'blog', 'locale' => 'en']);
     }
 
     public function test_lines_merge_files_and_database(): void

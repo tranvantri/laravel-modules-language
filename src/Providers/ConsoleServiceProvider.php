@@ -13,6 +13,7 @@ class ConsoleServiceProvider extends ServiceProvider
      */
     protected array $commands = [
         Commands\LanguageFileToDatabaseCommand::class,
+        Commands\LanguageDatabaseToFileCommand::class,
         Commands\ClearTranslationCacheCommand::class,
     ];
 
