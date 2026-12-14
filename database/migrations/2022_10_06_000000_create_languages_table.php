@@ -4,31 +4,18 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-class CreateLanguagesTable extends Migration
+return new class extends Migration
 {
-    protected string $tableName = 'languages';
-    protected string $tableNamePhrase = 'phrases';
-
     /**
      * Run the migrations.
      *
-     * @return void
+     * Translations live in the language_translations table (see the 2026_12_14
+     * migration). Older versions also created a "phrases" table here.
      */
     public function up(): void
     {
-        if (!Schema::hasTable($this->tableNamePhrase)) {
-            Schema::create($this->tableNamePhrase, function (Blueprint $table) {
-                $table->id();
-                $table->string('key')->index();
-                $table->string('group')->index();
-                $table->longText('text');
-                $table->timestamps();
-            });
-        }
-
-
-        if (!Schema::hasTable($this->tableName)) {
-            Schema::create($this->tableName, function (Blueprint $table) {
+        if (!Schema::hasTable($this->languagesTable())) {
+            Schema::create($this->languagesTable(), function (Blueprint $table) {
                 $table->increments('id');
                 $table->string('name');
                 $table->string('language_code');
@@ -46,12 +33,16 @@ class CreateLanguagesTable extends Migration
 
     /**
      * Reverse the migrations.
-     *
-     * @return void
      */
     public function down(): void
     {
-        Schema::dropIfExists($this->tableNamePhrase);
-        Schema::dropIfExists($this->tableName);
+        // Created by older versions of this migration.
+        Schema::dropIfExists('phrases');
+        Schema::dropIfExists($this->languagesTable());
     }
-}
+
+    protected function languagesTable(): string
+    {
+        return config('modules-language.tables.languages', 'languages');
+    }
+};

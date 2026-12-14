@@ -2,23 +2,17 @@
 
 namespace Nwidart\Modules\Language\Commands;
 
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Nwidart\Modules\Language\Contracts\TranslationManagerInterface;
 
+#[Signature('modules:language-file-to-database
+    {--filters=* : Only these namespaces ("*" for the application lang folder)}
+    {--force : Overwrite lines that already exist in the database}')]
+#[Description('Copy language files into the database (existing lines are kept unless --force).')]
 class LanguageFileToDatabaseCommand extends Command
 {
-    /**
-     * @var string
-     */
-    protected $signature = 'modules:language-file-to-database
-        {--filters=* : Only these namespaces ("*" for the application lang folder)}
-        {--force : Overwrite lines that already exist in the database}';
-
-    /**
-     * @var string
-     */
-    protected $description = 'Copy language files into the database (existing lines are kept unless --force).';
-
     public function handle(TranslationManagerInterface $manager): int
     {
         /** @var string[] $filters */

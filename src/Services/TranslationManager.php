@@ -181,10 +181,7 @@ class TranslationManager implements TranslationManagerInterface
     public function flushCache(): void
     {
         $this->cache->flush();
-
-        if (app()->resolved('translator') && method_exists(app('translator'), 'setLoaded')) {
-            app('translator')->setLoaded([]);
-        }
+        $this->cache->resetTranslator();
     }
 
     /**

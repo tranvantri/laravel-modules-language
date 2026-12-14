@@ -2,13 +2,24 @@
 
 namespace Nwidart\Modules\Language\Tests\Feature;
 
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Nwidart\Modules\Language\Tests\TestCase;
 
 class LegacyPhrasesMigrationTest extends TestCase
 {
     public function test_old_phrases_are_copied_one_row_per_locale(): void
     {
+        // The table created by older versions of this package.
+        Schema::create('phrases', function (Blueprint $table) {
+            $table->id();
+            $table->string('key')->index();
+            $table->string('group')->index();
+            $table->longText('text');
+            $table->timestamps();
+        });
+
         DB::table('phrases')->insert([
             ['group' => '*', 'key' => 'messages.welcome', 'text' => json_encode(['en' => 'Hi', 'vi' => 'Chào'])],
             ['group' => '*', 'key' => 'messages.nested.title', 'text' => json_encode(['vi' => 'Lồng'])],

@@ -6,6 +6,8 @@ use Closure;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Contracts\Config\Repository as Config;
+use Illuminate\Contracts\Container\Container;
+use Illuminate\Translation\Translator;
 
 /**
  * Cache for database translations and languages.
@@ -19,6 +21,7 @@ class LanguageCache
     public function __construct(
         protected CacheFactory $cache,
         protected Config $config,
+        protected Container $container,
     ) {
     }
 
@@ -77,6 +80,22 @@ class LanguageCache
         $versionKey = $this->prefix() . ':version';
 
         $store->forever($versionKey, (int) $store->get($versionKey, 1) + 1);
+    }
+
+    /**
+     * Make the translator of the current request load groups again.
+     */
+    public function resetTranslator(): void
+    {
+        if (!$this->container->resolved('translator')) {
+            return;
+        }
+
+        $translator = $this->container->make('translator');
+
+        if ($translator instanceof Translator) {
+            $translator->setLoaded([]);
+        }
     }
 
     /**

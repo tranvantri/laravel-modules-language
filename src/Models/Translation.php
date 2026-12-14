@@ -2,8 +2,10 @@
 
 namespace Nwidart\Modules\Language\Models;
 
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
-use Nwidart\Modules\Language\Support\LanguageCache;
+use Nwidart\Modules\Language\Observers\TranslationObserver;
 
 /**
  * One translated line for one locale. It overrides the line with the same
@@ -13,6 +15,9 @@ use Nwidart\Modules\Language\Support\LanguageCache;
  * package namespace (blog::post.title). group "*" with namespace "*" is a JSON
  * translation (__('Some sentence')).
  *
+ * The table name comes from config (modules-language.tables.translations), so
+ * it is resolved in getTable() rather than with the #[Table] attribute.
+ *
  * @property int $id
  * @property string $locale
  * @property string $namespace
@@ -20,20 +25,13 @@ use Nwidart\Modules\Language\Support\LanguageCache;
  * @property string $key
  * @property string $value
  */
+#[Fillable(['locale', 'namespace', 'group', 'key', 'value'])]
+#[ObservedBy(TranslationObserver::class)]
 class Translation extends Model
 {
-    public const DEFAULT_NAMESPACE = '*';
+    public const string DEFAULT_NAMESPACE = '*';
 
-    public const JSON_GROUP = '*';
-
-    /** @var list<string> */
-    protected $fillable = [
-        'locale',
-        'namespace',
-        'group',
-        'key',
-        'value',
-    ];
+    public const string JSON_GROUP = '*';
 
     /** @var array<string, mixed> */
     protected $attributes = [
@@ -43,17 +41,6 @@ class Translation extends Model
     public function getTable(): string
     {
         return config('modules-language.tables.translations', 'language_translations');
-    }
-
-    protected static function booted(): void
-    {
-        static::saved(function (self $translation) {
-            $translation->forgetCachedGroups();
-        });
-
-        static::deleted(function (self $translation) {
-            $translation->forgetCachedGroups();
-        });
     }
 
     /**
@@ -70,25 +57,5 @@ class Translation extends Model
             ->where('group', $group)
             ->pluck('value', 'key')
             ->all();
-    }
-
-    protected function forgetCachedGroups(): void
-    {
-        $cache = app(LanguageCache::class);
-
-        $cache->forgetGroup($this->locale, $this->namespace, $this->group);
-
-        if ($this->wasChanged(['locale', 'namespace', 'group'])) {
-            $cache->forgetGroup(
-                (string) $this->getOriginal('locale'),
-                (string) $this->getOriginal('namespace'),
-                (string) $this->getOriginal('group'),
-            );
-        }
-
-        // The translator keeps loaded groups for the rest of the request.
-        if (app()->resolved('translator') && method_exists(app('translator'), 'setLoaded')) {
-            app('translator')->setLoaded([]);
-        }
     }
 }

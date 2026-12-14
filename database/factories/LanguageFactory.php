@@ -2,16 +2,16 @@
 
 namespace Nwidart\Modules\Language\Database\Factories;
 
+use Illuminate\Database\Eloquent\Factories\Attributes\UseModel;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Nwidart\Modules\Language\Models\Language;
 
 /**
  * @extends Factory<Language>
  */
+#[UseModel(Language::class)]
 class LanguageFactory extends Factory
 {
-    protected $model = Language::class;
-
     /**
      * @return array<string, mixed>
      */
