@@ -31,7 +31,7 @@
     "spatie/laravel-translatable": "^6.13"
   },
   "require-dev": {
-    "laravel/framework": "^13.0",
+    "laravel/framework": "^13.17",
     "phpunit/phpunit": "^12.5",
     "mockery/mockery": "^1.6",
     "orchestra/testbench": "^11.0",
