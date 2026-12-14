@@ -12,7 +12,7 @@ interface LanguageRepositoryInterface
      *
      * @return array<string,string>
      */
-    public function getOptions(bool $active = null): array;
+    public function getOptions(?bool $active = null): array;
 
     /**
      * @return Collection;

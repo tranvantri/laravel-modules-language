@@ -25,18 +25,18 @@
     }
   ],
   "require": {
-    "php": ">=8.0",
+    "php": "^8.3",
     "ext-json": "*",
-    "nwidart/laravel-modules": "^9.0",
-    "spatie/laravel-translatable": "^6.0.0"
+    "nwidart/laravel-modules": "^13.0",
+    "spatie/laravel-translatable": "^6.13"
   },
   "require-dev": {
-    "laravel/framework": "^9.19",
-    "phpunit/phpunit": "^9.5",
-    "mockery/mockery": "^1.5",
-    "orchestra/testbench": "^7.19",
-    "friendsofphp/php-cs-fixer": "^3.13",
-    "phpstan/phpstan": "^1.9"
+    "laravel/framework": "^13.0",
+    "phpunit/phpunit": "^12.5",
+    "mockery/mockery": "^1.6",
+    "orchestra/testbench": "^11.0",
+    "friendsofphp/php-cs-fixer": "^3.64",
+    "phpstan/phpstan": "^2.1"
   },
   "autoload": {
     "psr-4": {
@@ -65,6 +65,12 @@
     "test": "vendor/bin/phpunit",
     "test-coverage": "vendor/bin/phpunit --debug --coverage-html coverage",
     "pcf": "vendor/bin/php-cs-fixer fix --verbose"
+  },
+  "config": {
+    "sort-packages": true,
+    "allow-plugins": {
+      "wikimedia/composer-merge-plugin": true
+    }
   },
   "minimum-stability": "dev",
   "prefer-stable": true

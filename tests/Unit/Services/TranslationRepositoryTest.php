@@ -2,11 +2,13 @@
 
 namespace Nwidart\Modules\Language\Tests\Unit\Services;
 
+use Illuminate\Translation\FileLoader;
 use Nwidart\Modules\Language\Contracts\TranslationInterface;
 use Nwidart\Modules\Language\Services\TranslationLoader;
 use Nwidart\Modules\Language\Services\TranslationRepository;
 use Nwidart\Modules\Language\Services\Translator;
 use Nwidart\Modules\Language\Tests\TestCase;
+use PHPUnit\Framework\Attributes\Depends;
 
 class TranslationRepositoryTest extends TestCase
 {
@@ -22,9 +24,9 @@ class TranslationRepositoryTest extends TestCase
     }
 
     /**
-     * @depends testCreateInstance
      * @param TranslationInterface $repository
      */
+    #[Depends('testCreateInstance')]
     public function testCleanUp($repository)
     {
         $data = $repository->cleanUp('test');
@@ -33,25 +35,27 @@ class TranslationRepositoryTest extends TestCase
     }
 
     /**
-     * @depends testCreateInstance
      * @param TranslationInterface $repository
      * @return TranslationInterface
      */
+    #[Depends('testCreateInstance')]
     public function testBuildFileTranslatorSuccess($repository): TranslationInterface
     {
         $fileTranslator = $repository::buildFileTranslator();
 
         $this->assertInstanceOf(Translator::class, $fileTranslator);
-        $this->assertInstanceOf(TranslationLoader::class, $fileTranslator->getLoader());
+        // The file translator must read lang files directly, not through the database loader.
+        $this->assertInstanceOf(FileLoader::class, $fileTranslator->getLoader());
+        $this->assertNotInstanceOf(TranslationLoader::class, $fileTranslator->getLoader());
 
         return $repository;
     }
 
     /**
-     * @depends testBuildFileTranslatorSuccess
      * @param TranslationInterface $repository
      * @return TranslationInterface
      */
+    #[Depends('testBuildFileTranslatorSuccess')]
     public function testGetDefaultLangList($repository): TranslationInterface
     {
         $data = $repository->getDefaultLangList([]);
@@ -62,9 +66,9 @@ class TranslationRepositoryTest extends TestCase
     }
 
     /**
-     * @depends testBuildFileTranslatorSuccess
      * @param TranslationInterface $repository
      */
+    #[Depends('testBuildFileTranslatorSuccess')]
     public function testGetDefaultLangListByFilter($repository)
     {
         $data = $repository->getDefaultLangList(['blog']);
@@ -73,9 +77,9 @@ class TranslationRepositoryTest extends TestCase
     }
 
     /**
-     * @depends testBuildFileTranslatorSuccess
      * @param TranslationInterface $repository
      */
+    #[Depends('testBuildFileTranslatorSuccess')]
     public function testAddNamespaceNotExistLocation($repository)
     {
         $repository->getTranslator()->getLoader()->addNamespace('test_fake', 'test_fake_location');
@@ -85,9 +89,9 @@ class TranslationRepositoryTest extends TestCase
     }
 
     /**
-     * @depends testBuildFileTranslatorSuccess
      * @param TranslationInterface $repository
      */
+    #[Depends('testBuildFileTranslatorSuccess')]
     public function testMigrateToDatabase($repository)
     {
         $data = $repository->migrateToDatabase([]);
@@ -96,9 +100,9 @@ class TranslationRepositoryTest extends TestCase
     }
 
     /**
-     * @depends testBuildFileTranslatorSuccess
      * @param TranslationInterface $repository
      */
+    #[Depends('testBuildFileTranslatorSuccess')]
     public function testMigrateToDatabaseWithFilters($repository)
     {
         $data = $repository->migrateToDatabase(['blog']);
@@ -107,9 +111,9 @@ class TranslationRepositoryTest extends TestCase
     }
 
     /**
-     * @depends testBuildFileTranslatorSuccess
      * @param TranslationInterface $repository
      */
+    #[Depends('testBuildFileTranslatorSuccess')]
     public function testConvertToSimpleArray($repository)
     {
         $data = $repository->convertToSimpleArray([
