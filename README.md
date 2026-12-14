@@ -235,5 +235,5 @@ composer analyse
 The suite runs on sqlite in memory. To run it on MySQL:
 
 ```bash
-TEST_DB_CONNECTION=mysql TEST_DB_PORT=3307 TEST_DB_DATABASE=modules_language_test TEST_DB_USERNAME=demo TEST_DB_PASSWORD=secret composer test
+TEST_DB_CONNECTION=mysql TEST_DB_PORT=33416 TEST_DB_DATABASE=modules_language_test TEST_DB_USERNAME=demo TEST_DB_PASSWORD=secret composer test
 ```
