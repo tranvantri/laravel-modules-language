@@ -34,6 +34,9 @@ abstract class TestCase extends BaseTestCase
         $app['config']->set('app.locale', 'en');
         $app['config']->set('app.fallback_locale', 'en');
         $app['config']->set('cache.default', 'array');
+        // Like a real Laravel 13 store: values are serialized and objects are refused.
+        $app['config']->set('cache.stores.array.serialize', true);
+        $app['config']->set('cache.serializable_classes', false);
         $app['config']->set('database.default', 'testing');
         $app['config']->set('database.connections.testing', $this->testConnection());
     }

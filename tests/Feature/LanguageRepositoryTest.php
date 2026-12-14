@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Mockery;
 use Nwidart\Modules\Language\Contracts\LanguageRepositoryInterface;
 use Nwidart\Modules\Language\Models\Language;
+use Nwidart\Modules\Language\Support\LanguageCache;
 use Nwidart\Modules\Language\Tests\TestCase;
 
 class LanguageRepositoryTest extends TestCase
@@ -85,6 +86,20 @@ class LanguageRepositoryTest extends TestCase
         event(new JobProcessing('sync', $job));
 
         $this->assertCount(2, $repository->all());
+    }
+
+    public function test_languages_survive_the_cache_store_without_serializable_classes(): void
+    {
+        Language::factory()->default()->create(['language_code' => 'en', 'name' => 'English']);
+        $this->repository()->all();
+
+        // Next request: read from the cache store, not from memory.
+        $this->app->make(LanguageCache::class)->forgetLoadedLanguages();
+        $languages = $this->countQueries(fn () => $this->repository()->all());
+
+        $this->assertSame(0, $languages);
+        $this->assertInstanceOf(Language::class, $this->repository()->all()->first());
+        $this->assertSame('en', $this->repository()->getDefaultLanguage()?->language_code);
     }
 
     public function test_entity_contract(): void

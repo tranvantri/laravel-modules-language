@@ -15,12 +15,12 @@ class LanguageRepository implements LanguageRepositoryInterface
 
     public function all(): Collection
     {
-        /** @var Collection<int, Language> $languages */
-        $languages = $this->cache->rememberLanguages(
-            fn () => Language::query()->orderBy('name')->get(),
+        return $this->cache->rememberLanguages(
+            fn () => Language::query()->toBase()->orderBy('name')->get()
+                ->map(fn (object $row) => (array) $row)
+                ->all(),
+            fn (array $rows) => Language::query()->hydrate($rows),
         );
-
-        return $languages;
     }
 
     public function getOptions(?bool $active = null): array

@@ -63,14 +63,19 @@ class LanguageCache
     }
 
     /**
+     * The cache store keeps plain arrays only: Laravel 13 refuses to unserialize
+     * objects unless cache.serializable_classes allows them. $hydrate turns the
+     * rows into objects once per request or job.
+     *
      * @template T
-     * @param Closure(): T $callback
+     * @param Closure(): array<int, array<string, mixed>> $load
+     * @param Closure(array<int, array<string, mixed>>): T $hydrate
      * @return T
      */
-    public function rememberLanguages(Closure $callback): mixed
+    public function rememberLanguages(Closure $load, Closure $hydrate): mixed
     {
         if (!$this->languagesLoaded) {
-            $this->languages = $this->remember($this->key('languages'), $callback);
+            $this->languages = $hydrate($this->remember($this->key('languages'), $load));
             $this->languagesLoaded = true;
         }
 
