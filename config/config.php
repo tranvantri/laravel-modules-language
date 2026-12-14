@@ -1,9 +1,48 @@
 <?php
 
+use Nwidart\Modules\Language\Commands\ClearTranslationCacheCommand;
 use Nwidart\Modules\Language\Commands\LanguageFileToDatabaseCommand;
 
 return [
-    'cache' => false,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Cache
+    |--------------------------------------------------------------------------
+    |
+    | Translations stored in the database are cached per locale, namespace and
+    | group. Saving or deleting a translation through the model or the
+    | TranslationManager clears exactly the affected group, so the cache can
+    | stay enabled in production. "store" null means the default cache store.
+    | "ttl" is in seconds; null keeps entries until they are invalidated.
+    |
+    */
+    'cache' => [
+        'enabled' => env('MODULES_LANGUAGE_CACHE', true),
+        'store' => env('MODULES_LANGUAGE_CACHE_STORE'),
+        'prefix' => 'modules-language',
+        'ttl' => 60 * 60 * 24 * 7,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Tables
+    |--------------------------------------------------------------------------
+    */
+    'tables' => [
+        'languages' => 'languages',
+        'translations' => 'language_translations',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Import
+    |--------------------------------------------------------------------------
+    |
+    | Number of rows written per query by the import command.
+    |
+    */
+    'import_chunk_size' => 500,
 
     /*
     |--------------------------------------------------------------------------
@@ -17,5 +56,6 @@ return [
     */
     'commands' => [
         LanguageFileToDatabaseCommand::class,
+        ClearTranslationCacheCommand::class,
     ],
 ];

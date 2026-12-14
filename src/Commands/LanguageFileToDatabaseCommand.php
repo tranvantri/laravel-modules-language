@@ -2,41 +2,37 @@
 
 namespace Nwidart\Modules\Language\Commands;
 
-use Nwidart\Modules\Language\Contracts\TranslationInterface;
-use Nwidart\Modules\Language\Services\TranslationRepository;
 use Illuminate\Console\Command;
+use Nwidart\Modules\Language\Contracts\TranslationManagerInterface;
 
 class LanguageFileToDatabaseCommand extends Command
 {
     /**
-     * The name and signature of the console command.
-     *
      * @var string
      */
-    protected $signature = 'modules:language-file-to-database {--filters=*}';
+    protected $signature = 'modules:language-file-to-database
+        {--filters=* : Only these namespaces ("*" for the application lang folder)}
+        {--force : Overwrite lines that already exist in the database}';
 
     /**
-     * The console command description.
-     *
      * @var string
      */
-    protected $description = 'Install language files into database.';
+    protected $description = 'Copy language files into the database (existing lines are kept unless --force).';
 
-    /**
-     * Execute the console command.
-     *
-     * @return int
-     */
-    public function handle(): int
+    public function handle(TranslationManagerInterface $manager): int
     {
-        $this->callSilent('cache:clear');
-        $filters = $this->option('filters');
+        /** @var string[] $filters */
+        $filters = array_values(array_filter((array) $this->option('filters'), 'is_string'));
+        $force = (bool) $this->option('force');
 
-        /** @var TranslationRepository $translator */
-        $translator = resolve(TranslationInterface::class);
-        $translator->migrateToDatabase($filters);
-        $this->info('Migrated language files to database');
+        $written = $manager->import($filters, $force);
 
-        return 0;
+        $this->components->info(sprintf(
+            '%d translation lines %s.',
+            $written,
+            $force ? 'written (existing lines overwritten)' : 'added (existing lines kept)',
+        ));
+
+        return self::SUCCESS;
     }
 }

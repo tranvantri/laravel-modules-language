@@ -2,88 +2,57 @@
 
 namespace Nwidart\Modules\Language;
 
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Contracts\Translation\Loader;
 use Illuminate\Support\ServiceProvider;
-use Nwidart\Modules\Language\Contracts\TranslationInterface;
+use Nwidart\Modules\Language\Contracts\LanguageRepositoryInterface;
+use Nwidart\Modules\Language\Contracts\TranslationManagerInterface;
 use Nwidart\Modules\Language\Providers\BootstrapServiceProvider;
 use Nwidart\Modules\Language\Providers\ConsoleServiceProvider;
-use Nwidart\Modules\Language\Services\TranslationLoader;
-use Nwidart\Modules\Language\Services\TranslationRepository;
-use Nwidart\Modules\Language\Services\Translator;
+use Nwidart\Modules\Language\Repositories\LanguageRepository;
+use Nwidart\Modules\Language\Services\DatabaseTranslationLoader;
+use Nwidart\Modules\Language\Services\TranslationManager;
+use Nwidart\Modules\Language\Support\LanguageCache;
 
 class LanguageServiceProvider extends ServiceProvider
 {
-    /**
-     * Booting the package.
-     */
-    public function boot()
-    {
-        $this->registerNamespaces();
-        $this->registerModules();
-    }
-
-    /**
-     * Register the service provider.
-     *
-     * @return void
-     */
     public function register(): void
     {
-        $this->registerProviders();
-        $this->registerLoader();
+        $this->mergeConfigFrom(__DIR__ . '/../config/config.php', 'modules-language');
 
-        $this->app->extend('translator', function ($service, $app) {
-            $loader = $app['translation.loader'];
+        $this->app->singleton(LanguageCache::class);
 
-            // When registering the translator component, we'll need to set the default
-            // locale as well as the fallback locale. So, we'll grab the application
-            // configuration so we can easily get both of these values from there.
-            $locale = $app['config']['app.locale'];
+        // Keep Laravel's own translator and file loader; only wrap the loader so
+        // database lines override file lines.
+        $this->app->extend('translation.loader', function (Loader $loader, Application $app) {
+            if ($loader instanceof DatabaseTranslationLoader) {
+                return $loader;
+            }
 
-            $service = new Translator($loader, $locale);
-
-            $service->setFallback($app['config']['app.fallback_locale']);
-
-            return $service;
+            return new DatabaseTranslationLoader($loader, $app->make(LanguageCache::class));
         });
 
-        $this->app->bind(TranslationInterface::class, TranslationRepository::class);
-    }
-
-    protected function registerLoader()
-    {
-        $this->app->extend('translation.loader', function ($service, $app) {
-            $service = new TranslationLoader($app['files'], $app['path.lang']);
-
-            return $service;
+        $this->app->singleton(TranslationManagerInterface::class, function (Application $app) {
+            return new TranslationManager(
+                $app->make('translation.loader'),
+                $app->make(LanguageCache::class),
+                $app->make('files'),
+                $app->make('config'),
+            );
         });
-    }
+        $this->app->alias(TranslationManagerInterface::class, TranslationManager::class);
 
-    /**
-     * Bootstrap.
-     */
-    protected function registerModules()
-    {
-        $this->app->register(BootstrapServiceProvider::class);
-    }
+        $this->app->singleton(LanguageRepositoryInterface::class, LanguageRepository::class);
 
-    /**
-     * Register package's namespaces.
-     */
-    protected function registerNamespaces()
-    {
-        $configPath = __DIR__ . '/../config/config.php';
-
-        $this->mergeConfigFrom($configPath, 'modules-language');
-        $this->publishes([
-            $configPath => config_path('modules-language.php'),
-        ], 'config');
-    }
-
-    /**
-     * Register providers.
-     */
-    protected function registerProviders()
-    {
         $this->app->register(ConsoleServiceProvider::class);
+    }
+
+    public function boot(): void
+    {
+        $this->publishes([
+            __DIR__ . '/../config/config.php' => config_path('modules-language.php'),
+        ], 'config');
+
+        $this->app->register(BootstrapServiceProvider::class);
     }
 }

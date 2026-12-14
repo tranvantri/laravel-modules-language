@@ -1,1 +1,106 @@
 # laravel-modules-language
+
+Database translations for Laravel 13 and [nwidart/laravel-modules](https://github.com/nWidart/laravel-modules), built for editing translations in an admin panel.
+
+- Language files stay the source: Laravel, vendor, module and app lines work as usual.
+- Rows in the database override file lines per locale, namespace, group and key.
+- Database lines are cached per group; saving or deleting a line clears exactly that group.
+- Importing files never overwrites lines edited in the admin unless you ask for it.
+
+## Install
+
+```bash
+composer require foxengineers/laravel-modules-language
+php artisan migrate
+```
+
+Optionally publish the config:
+
+```bash
+php artisan vendor:publish --provider="Nwidart\Modules\Language\LanguageServiceProvider" --tag=config
+```
+
+| Key | Default | |
+|---|---|---|
+| `cache.enabled` | `true` (`MODULES_LANGUAGE_CACHE`) | Cache database lines per group |
+| `cache.store` | default store (`MODULES_LANGUAGE_CACHE_STORE`) | Any cache store, no tag support needed |
+| `cache.ttl` | 7 days | `null` keeps entries until they are invalidated |
+| `tables.translations` | `language_translations` | |
+| `tables.languages` | `languages` | |
+| `import_chunk_size` | `500` | Rows per query when importing |
+
+## Concepts
+
+| Translation call | locale | namespace | group | key |
+|---|---|---|---|---|
+| `__('messages.nested.title')` | app locale | `*` | `messages` | `nested.title` |
+| `__('admin/users.title')` (`lang/en/admin/users.php`) | | `*` | `admin/users` | `title` |
+| `__('blog::post.title')` (module) | | `blog` | `post` | `title` |
+| `__('Save changes.')` (`lang/vi.json`) | | `*` | `*` | `Save changes.` |
+
+## Admin usage
+
+```php
+use Nwidart\Modules\Language\Contracts\TranslationManagerInterface;
+
+$manager = app(TranslationManagerInterface::class);
+
+$manager->groups();                          // ['*' => ['*', 'admin/users', 'messages', ...], 'blog' => ['post']]
+$manager->locales();                         // ['en', 'vi']
+$manager->lines('vi', 'post', 'blog');       // what users see: files + database, keyed by dotted key
+$manager->overrides('vi', 'post', 'blog');   // only what the admin changed
+$manager->missing('vi', 'en');               // keys translated in en but not in vi
+
+$manager->put('vi', 'post', 'title', 'Tiêu đề', 'blog');
+$manager->putJson('vi', 'Save changes.', 'Lưu thay đổi.');
+$manager->forget('vi', 'post', 'title', 'blog'); // back to the file line
+```
+
+Changes are visible on the next translation call, including in the same request.
+Editing the `Translation` model directly with Eloquent clears the cache the same way.
+Rows written with raw SQL or the query builder need `$manager->flushCache()` or
+`php artisan modules:language-cache-clear`.
+
+### Languages
+
+```php
+use Nwidart\Modules\Language\Contracts\LanguageRepositoryInterface;
+
+$languages = app(LanguageRepositoryInterface::class);
+
+$languages->getOptions(true);      // ['en' => 'English', 'vi' => 'Tiếng Việt'] (active only)
+$languages->getActiveLanguages();
+$languages->getDefaultLanguage();  // setting a language as default unsets the previous one
+$languages->findByCode('vi');
+```
+
+The list is cached and refreshed when a `Language` is saved or deleted.
+
+## Commands
+
+```bash
+# Copy file lines into the database; lines already there are kept.
+php artisan modules:language-file-to-database
+php artisan modules:language-file-to-database --filters=blog --filters='*'
+php artisan modules:language-file-to-database --force   # overwrite database lines with file lines
+
+# Clear only this package's cache.
+php artisan modules:language-cache-clear
+```
+
+Importing is optional: the database only needs the lines you want to change.
+
+## Upgrading from the `phrases` table
+
+The `create_language_translations_table` migration copies every row of the old
+`phrases` table (one JSON column per key) into one row per locale. The old table is
+left in place; drop it once you have checked the data. `Phrase`, `TranslationInterface`,
+`TranslationRepository` and the custom `Translator` were removed: use
+`TranslationManagerInterface` instead. `spatie/laravel-translatable` is no longer required.
+
+## Testing
+
+```bash
+composer test
+composer analyse
+```

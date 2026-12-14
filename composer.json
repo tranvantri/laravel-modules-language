@@ -27,8 +27,13 @@
   "require": {
     "php": "^8.3",
     "ext-json": "*",
-    "nwidart/laravel-modules": "^13.0",
-    "spatie/laravel-translatable": "^6.13"
+    "illuminate/cache": "^13.17",
+    "illuminate/console": "^13.17",
+    "illuminate/database": "^13.17",
+    "illuminate/filesystem": "^13.17",
+    "illuminate/support": "^13.17",
+    "illuminate/translation": "^13.17",
+    "nwidart/laravel-modules": "^13.0"
   },
   "require-dev": {
     "laravel/framework": "^13.17",
@@ -40,7 +45,8 @@
   },
   "autoload": {
     "psr-4": {
-      "Nwidart\\Modules\\Language\\": "src"
+      "Nwidart\\Modules\\Language\\": "src",
+      "Nwidart\\Modules\\Language\\Database\\Factories\\": "database/factories"
     },
     "files": [
       "src/helpers.php"
@@ -64,7 +70,8 @@
   "scripts": {
     "test": "vendor/bin/phpunit",
     "test-coverage": "vendor/bin/phpunit --debug --coverage-html coverage",
-    "pcf": "vendor/bin/php-cs-fixer fix --verbose"
+    "pcf": "vendor/bin/php-cs-fixer fix --verbose",
+    "analyse": "vendor/bin/phpstan analyse --memory-limit=1G"
   },
   "config": {
     "sort-packages": true,
