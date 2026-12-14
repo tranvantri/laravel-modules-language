@@ -32,8 +32,7 @@
     "illuminate/database": "^13.17",
     "illuminate/filesystem": "^13.17",
     "illuminate/support": "^13.17",
-    "illuminate/translation": "^13.17",
-    "nwidart/laravel-modules": "^13.0"
+    "illuminate/translation": "^13.17"
   },
   "require-dev": {
     "laravel/framework": "^13.17",
@@ -42,6 +41,9 @@
     "orchestra/testbench": "^11.0",
     "friendsofphp/php-cs-fixer": "^3.64",
     "phpstan/phpstan": "^2.1"
+  },
+  "suggest": {
+    "nwidart/laravel-modules": "Optional. Any module system works: modules only need to call loadTranslationsFrom($path, $namespace)."
   },
   "autoload": {
     "psr-4": {
@@ -74,10 +76,7 @@
     "analyse": "vendor/bin/phpstan analyse --memory-limit=1G"
   },
   "config": {
-    "sort-packages": true,
-    "allow-plugins": {
-      "wikimedia/composer-merge-plugin": true
-    }
+    "sort-packages": true
   },
   "minimum-stability": "dev",
   "prefer-stable": true

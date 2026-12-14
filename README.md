@@ -1,6 +1,8 @@
 # laravel-modules-language
 
-Database translations for Laravel 13 and [nwidart/laravel-modules](https://github.com/nWidart/laravel-modules), built for editing translations in an admin panel.
+Database translations for Laravel 13 modular apps, built for editing translations in an admin panel.
+
+Works with [nwidart/laravel-modules](https://github.com/nWidart/laravel-modules) or any home-made module structure: nothing beyond Laravel itself is required.
 
 - Language files stay the source: Laravel, vendor, module and app lines work as usual.
 - Rows in the database override file lines per locale, namespace, group and key.
@@ -28,6 +30,22 @@ php artisan vendor:publish --provider="Nwidart\Modules\Language\LanguageServiceP
 | `tables.translations` | `language_translations` | |
 | `tables.languages` | `languages` | |
 | `import_chunk_size` | `500` | Rows per query when importing |
+
+## Modules
+
+Each module registers its language folder under a namespace, the standard Laravel way:
+
+```php
+// app/Modules/Vehicle/Providers/VehicleServiceProvider.php
+public function boot(): void
+{
+    $this->loadTranslationsFrom(__DIR__.'/../lang', 'vehicle');
+}
+```
+
+Files in `app/Modules/Vehicle/lang/{en,vi}/messages.php` are then used as
+`__('vehicle::messages.created')` and edited in the admin under namespace `vehicle`.
+nwidart/laravel-modules does the same through its module service providers.
 
 ## Concepts
 
