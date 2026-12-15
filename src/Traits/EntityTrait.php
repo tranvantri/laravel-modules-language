@@ -3,19 +3,19 @@
 namespace Nwidart\Modules\Language\Traits;
 
 /**
- * Trait EntityTrait.
+ * Implements Entity for an Eloquent model that defines an ENTITY_TYPE constant.
  *
- * @property string $primaryKey
+ * @mixin \Illuminate\Database\Eloquent\Model
  */
 trait EntityTrait
 {
     public function entityId(): int
     {
-        return $this->{$this->primaryKey};
+        return (int) $this->getKey();
     }
 
     public function entityType(): string
     {
-        return self::ENTITY_TYPE;
+        return static::ENTITY_TYPE;
     }
 }

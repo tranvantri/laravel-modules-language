@@ -14,7 +14,7 @@ if (!function_exists('__p')) {
      * @return string
      * @throws NotFoundExceptionInterface|ContainerExceptionInterface
      */
-    function __p(string $key, array $replace = [], string $locale = null): string
+    function __p(string $key, array $replace = [], ?string $locale = null): string
     {
         $phrase = app('translator')->get($key, $replace, $locale);
 

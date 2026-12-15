@@ -29,7 +29,7 @@ class BootstrapServiceProvider extends ServiceProvider
         // Register.
     }
 
-    private function registerMigrations()
+    private function registerMigrations(): void
     {
         $this->loadMigrationsFrom(__DIR__ . '/../../database/migrations');
     }

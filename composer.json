@@ -25,22 +25,30 @@
     }
   ],
   "require": {
-    "php": ">=8.0",
+    "php": "^8.3",
     "ext-json": "*",
-    "nwidart/laravel-modules": "^9.0",
-    "spatie/laravel-translatable": "^6.0.0"
+    "illuminate/cache": "^13.17",
+    "illuminate/console": "^13.17",
+    "illuminate/database": "^13.17",
+    "illuminate/filesystem": "^13.17",
+    "illuminate/support": "^13.17",
+    "illuminate/translation": "^13.17"
   },
   "require-dev": {
-    "laravel/framework": "^9.19",
-    "phpunit/phpunit": "^9.5",
-    "mockery/mockery": "^1.5",
-    "orchestra/testbench": "^7.19",
-    "friendsofphp/php-cs-fixer": "^3.13",
-    "phpstan/phpstan": "^1.9"
+    "laravel/framework": "^13.17",
+    "phpunit/phpunit": "^12.5",
+    "mockery/mockery": "^1.6",
+    "orchestra/testbench": "^11.0",
+    "friendsofphp/php-cs-fixer": "^3.64",
+    "phpstan/phpstan": "^2.1"
+  },
+  "suggest": {
+    "nwidart/laravel-modules": "Optional. Any module system works: modules only need to call loadTranslationsFrom($path, $namespace)."
   },
   "autoload": {
     "psr-4": {
-      "Nwidart\\Modules\\Language\\": "src"
+      "Nwidart\\Modules\\Language\\": "src",
+      "Nwidart\\Modules\\Language\\Database\\Factories\\": "database/factories"
     },
     "files": [
       "src/helpers.php"
@@ -64,7 +72,11 @@
   "scripts": {
     "test": "vendor/bin/phpunit",
     "test-coverage": "vendor/bin/phpunit --debug --coverage-html coverage",
-    "pcf": "vendor/bin/php-cs-fixer fix --verbose"
+    "pcf": "vendor/bin/php-cs-fixer fix --verbose",
+    "analyse": "vendor/bin/phpstan analyse --memory-limit=1G"
+  },
+  "config": {
+    "sort-packages": true
   },
   "minimum-stability": "dev",
   "prefer-stable": true

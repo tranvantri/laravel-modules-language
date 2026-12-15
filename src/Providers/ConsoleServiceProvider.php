@@ -9,10 +9,12 @@ class ConsoleServiceProvider extends ServiceProvider
 {
     /**
      * The available commands
-     * @var array
+     * @var list<class-string>
      */
-    protected $commands = [
+    protected array $commands = [
         Commands\LanguageFileToDatabaseCommand::class,
+        Commands\LanguageDatabaseToFileCommand::class,
+        Commands\ClearTranslationCacheCommand::class,
     ];
 
     public function register(): void
@@ -20,6 +22,9 @@ class ConsoleServiceProvider extends ServiceProvider
         $this->commands(config('modules-language.commands', $this->commands));
     }
 
+    /**
+     * @return list<class-string>
+     */
     public function provides(): array
     {
         return $this->commands;
