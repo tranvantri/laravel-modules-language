@@ -10,7 +10,9 @@ return new class extends Migration
      * Run the migrations.
      *
      * Translations live in the language_translations table (see the 2026_12_14
-     * migration). Older versions also created a "phrases" table here.
+     * migration). Older versions also created a "phrases" table here, and the
+     * unused charset, is_master, version and store_id columns (dropped by the
+     * 2026_12_16 migration).
      */
     public function up(): void
     {
@@ -19,13 +21,9 @@ return new class extends Migration
                 $table->increments('id');
                 $table->string('name');
                 $table->string('language_code');
-                $table->string('charset')->default('utf-8');
                 $table->string('direction')->default('ltr');
                 $table->smallInteger('is_default')->default(0);
                 $table->smallInteger('is_active')->default(1);
-                $table->smallInteger('is_master')->default(0);
-                $table->string('version')->default('5.0.1');
-                $table->integer('store_id')->default(0);
                 $table->timestamps();
             });
         }

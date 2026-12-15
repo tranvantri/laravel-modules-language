@@ -13,11 +13,10 @@ class LanguageObserver
 
     public function saved(Language $language): void
     {
-        // Only one default language per store.
+        // Only one default language.
         if ($language->is_default && ($language->wasRecentlyCreated || $language->wasChanged('is_default'))) {
             Language::query()
                 ->whereKeyNot($language->getKey())
-                ->where('store_id', $language->store_id)
                 ->where('is_default', true)
                 ->update(['is_default' => false]);
         }

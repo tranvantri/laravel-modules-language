@@ -20,12 +20,9 @@ class LanguageFactory extends Factory
         return [
             'name' => 'English',
             'language_code' => 'en',
-            'charset' => 'utf-8',
             'direction' => 'ltr',
             'is_default' => false,
             'is_active' => true,
-            'is_master' => false,
-            'store_id' => 0,
         ];
     }
 

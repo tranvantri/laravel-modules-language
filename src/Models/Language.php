@@ -19,24 +19,16 @@ use Nwidart\Modules\Language\Traits\EntityTrait;
  * @property int $id
  * @property string $name
  * @property string $language_code
- * @property string $charset
  * @property string $direction
  * @property bool $is_default
  * @property bool $is_active
- * @property bool $is_master
- * @property string $version
- * @property int $store_id
  */
 #[Fillable([
     'language_code',
     'name',
-    'charset',
-    'version',
     'direction',
     'is_default',
     'is_active',
-    'is_master',
-    'store_id',
 ])]
 #[ObservedBy(LanguageObserver::class)]
 #[UseFactory(LanguageFactory::class)]
@@ -61,8 +53,6 @@ class Language extends Model implements Entity
         return [
             'is_default' => 'boolean',
             'is_active' => 'boolean',
-            'is_master' => 'boolean',
-            'store_id' => 'integer',
         ];
     }
 }
