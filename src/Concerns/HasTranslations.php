@@ -147,6 +147,25 @@ trait HasTranslations
     }
 
     /**
+     * The locale to show the whole model in, so fields are not mixed across
+     * languages: $locale (the current locale by default) when it has any
+     * field, else the first fallback that has one.
+     */
+    public function displayLocale(?string $locale = null): ?string
+    {
+        $locale ??= app()->getLocale();
+        $translated = $this->translatedLocales();
+
+        foreach (array_values(array_unique([$locale, ...static::fallbackLocales()])) as $candidate) {
+            if (in_array($candidate, $translated, true)) {
+                return $candidate;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Set one field in one locale; an empty value deletes it on save.
      */
     public function setTranslation(string $field, string $locale, ?string $value): static

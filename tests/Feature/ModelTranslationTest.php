@@ -67,6 +67,19 @@ class ModelTranslationTest extends TestCase
         $this->assertSame('vi', $article->translatedLocaleFor('title', 'vi'));
     }
 
+    public function test_display_locale_keeps_every_field_in_one_language(): void
+    {
+        $article = new Article();
+        $article->setTranslations('en', ['title' => 'Hello', 'body' => 'English body'])
+            ->setTranslations('vi', ['title' => 'Xin chào'])
+            ->save();
+
+        $this->assertSame('vi', $article->displayLocale('vi'));
+        $this->assertNull($article->translate('body', $article->displayLocale('vi'), false));
+        $this->assertSame('en', $article->displayLocale('ja'));
+        $this->assertNull((new Article())->displayLocale('vi'));
+    }
+
     public function test_fallback_follows_the_default_language_when_it_changes(): void
     {
         $article = new Article();

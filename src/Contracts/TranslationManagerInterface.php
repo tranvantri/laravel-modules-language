@@ -95,6 +95,17 @@ interface TranslationManagerInterface
     public function export(array $namespaces = [], array $locales = [], bool $overwrite = true): ExportResult;
 
     /**
+     * Same as export(), but the merged files are written below $directory
+     * instead of in place, at their path relative to the project
+     * (lang/vi/messages.php, app/Modules/Blog/lang/vi/post.php). The language
+     * files themselves are not changed. Use it to offer the files as a download.
+     *
+     * @param string[] $namespaces
+     * @param string[] $locales
+     */
+    public function exportTo(string $directory, array $namespaces = [], array $locales = [], bool $overwrite = true): ExportResult;
+
+    /**
      * Drop every cached translation.
      */
     public function flushCache(): void;

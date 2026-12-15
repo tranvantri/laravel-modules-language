@@ -189,6 +189,21 @@ class TranslationManager implements TranslationManagerInterface
 
     public function export(array $namespaces = [], array $locales = [], bool $overwrite = true): ExportResult
     {
+        return $this->writeExport($namespaces, $locales, $overwrite, null);
+    }
+
+    public function exportTo(string $directory, array $namespaces = [], array $locales = [], bool $overwrite = true): ExportResult
+    {
+        return $this->writeExport($namespaces, $locales, $overwrite, rtrim($directory, '/'));
+    }
+
+    /**
+     * @param string[] $namespaces
+     * @param string[] $locales
+     * @param string|null $directory null writes the language files in place.
+     */
+    protected function writeExport(array $namespaces, array $locales, bool $overwrite, ?string $directory): ExportResult
+    {
         $query = Translation::query()
             ->toBase()
             ->select(['locale', 'namespace', 'group', 'key', 'value'])
@@ -242,6 +257,7 @@ class TranslationManager implements TranslationManagerInterface
                         : "{$basePath}/{$locale}/{$group}.php";
 
                     $existing = $this->readLangFile($path, $isJson);
+                    $path = $directory === null ? $path : $this->mirrorPath($directory, $path, $namespace);
                     $incoming = $isJson ? $lines : Arr::undot($lines);
 
                     if ($isJson) {
@@ -260,9 +276,33 @@ class TranslationManager implements TranslationManagerInterface
             }
         }
 
-        $this->cache->resetTranslator();
+        if ($directory === null) {
+            $this->cache->resetTranslator();
+        }
 
         return new ExportResult($files, $lineCount, $skipped);
+    }
+
+    /**
+     * Where a language file goes inside $directory: its path relative to the
+     * project (lang/vi/messages.php, app/Modules/Blog/lang/vi/post.php), so
+     * the directory can be copied over the project as it is.
+     */
+    protected function mirrorPath(string $directory, string $path, string $namespace): string
+    {
+        $base = rtrim(base_path(), '/') . '/';
+
+        if (str_starts_with($path, $base)) {
+            return $directory . '/' . substr($path, strlen($base));
+        }
+
+        $root = $namespace === Translation::DEFAULT_NAMESPACE ? 'lang' : 'vendor-lang/' . $namespace;
+        $parts = explode('/', $path);
+        $tail = str_ends_with($path, '.json')
+            ? end($parts)
+            : implode('/', array_slice($parts, -2));
+
+        return $directory . '/' . $root . '/' . $tail;
     }
 
     public function flushCache(): void

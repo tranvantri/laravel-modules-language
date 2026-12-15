@@ -129,6 +129,11 @@ $result->lines;    // database lines exported
 $result->skipped;  // e.g. namespaces with no lang folder registered
 ```
 
+`exportTo($directory, ...)` writes the same merged files below another directory instead
+of in place, at their path relative to the project (`lang/vi/messages.php`,
+`app/Modules/Blog/lang/vi/post.php`). The language files are not changed: zip the
+directory to offer it as a download from an admin screen.
+
 Export writes:
 
 | Namespace / group | File |
@@ -180,6 +185,7 @@ Integer and UUID keys both work.
 | `$post->title`, `$post->title = '...'` | Read / write in the current locale |
 | `$post->translate('title', 'vi')` | Falls back to the default language, then `app.fallback_locale`; pass `false` as third argument to disable |
 | `$post->translatedLocaleFor('title')` | The locale the value actually came from (to show "not translated yet") |
+| `$post->displayLocale()` | One locale for the whole model (current locale if it has content, else the fallback), so a page does not mix languages |
 | `$post->getTranslations()`, `translatedLocales()`, `missingLocales()` | For admin screens; `missingLocales()` lists active languages without content |
 | `Post::whereTranslation('slug', $slug, 'vi')` | Find by a translated value |
 | `Post::orderByTranslation('title')` | Sort, using the default language where a locale is missing |

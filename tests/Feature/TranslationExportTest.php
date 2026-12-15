@@ -204,4 +204,42 @@ class TranslationExportTest extends TestCase
 
         $this->assertSame('Chào mừng', $this->requireFile('lang/vi/messages.php')['welcome']);
     }
+
+    public function test_export_to_a_directory_leaves_the_language_files_alone(): void
+    {
+        $manager = $this->manager();
+        $manager->put('vi', 'messages', 'welcome', 'Chào mừng');
+        $manager->put('vi', 'post', 'title', 'Bài viết mới', 'blog');
+        $manager->putJson('vi', 'Save', 'Lưu');
+        $before = file_get_contents($this->fixturesPath() . '/lang/vi/messages.php');
+        $target = $this->fixturesPath() . '/download';
+
+        $result = $manager->exportTo($target);
+
+        // The fixtures are outside the Laravel base path, so they go under lang/ and vendor-lang/{namespace}/.
+        $this->assertSame(['welcome' => 'Chào mừng', 'nested' => ['title' => 'Tiêu đề lồng']], require $target . '/lang/vi/messages.php');
+        $this->assertSame('Bài viết mới', (require $target . '/vendor-lang/blog/vi/post.php')['title']);
+        $this->assertSame('Lưu', json_decode((string) file_get_contents($target . '/lang/vi.json'), true)['Save']);
+        $this->assertSame(3, $result->lines);
+        $this->assertCount(3, $result->files);
+        $this->assertSame($before, file_get_contents($this->fixturesPath() . '/lang/vi/messages.php'));
+        $this->assertSame('Tiêu đề bài viết', (require $this->fixturesPath() . '/modules/blog/lang/vi/post.php')['title']);
+    }
+
+    public function test_export_to_keeps_project_relative_paths_inside_the_base_path(): void
+    {
+        $langPath = base_path('lang-export-test');
+        (new Filesystem())->copyDirectory($this->fixturesPath() . '/lang', $langPath);
+        $this->app['config']->set('modules-language.export_path', $langPath);
+        $this->manager()->put('vi', 'messages', 'welcome', 'Chào mừng');
+        $target = $this->fixturesPath() . '/download';
+
+        try {
+            $this->manager()->exportTo($target, ['*'], ['vi']);
+        } finally {
+            (new Filesystem())->deleteDirectory($langPath);
+        }
+
+        $this->assertSame('Chào mừng', (require $target . '/lang-export-test/vi/messages.php')['welcome']);
+    }
 }
