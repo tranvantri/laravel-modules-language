@@ -231,15 +231,20 @@ class TranslationExportTest extends TestCase
         $langPath = base_path('lang-export-test');
         (new Filesystem())->copyDirectory($this->fixturesPath() . '/lang', $langPath);
         $this->app['config']->set('modules-language.export_path', $langPath);
+        // Registered the usual way from a provider: loadTranslationsFrom(__DIR__.'/../lang', 'shop').
+        $this->app['translator']->addNamespace('shop', base_path('lang-export-test/Providers/../shop-lang'));
         $this->manager()->put('vi', 'messages', 'welcome', 'Chào mừng');
+        $this->manager()->put('vi', 'cart', 'title', 'Giỏ hàng', 'shop');
         $target = $this->fixturesPath() . '/download';
 
         try {
-            $this->manager()->exportTo($target, ['*'], ['vi']);
+            $result = $this->manager()->exportTo($target, [], ['vi']);
         } finally {
             (new Filesystem())->deleteDirectory($langPath);
         }
 
         $this->assertSame('Chào mừng', (require $target . '/lang-export-test/vi/messages.php')['welcome']);
+        $this->assertSame(['title' => 'Giỏ hàng'], require $target . '/lang-export-test/shop-lang/vi/cart.php');
+        $this->assertSame([], array_filter($result->files, fn (string $file) => str_contains($file, '..')));
     }
 }

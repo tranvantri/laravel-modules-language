@@ -290,7 +290,9 @@ class TranslationManager implements TranslationManagerInterface
      */
     protected function mirrorPath(string $directory, string $path, string $namespace): string
     {
-        $base = rtrim(base_path(), '/') . '/';
+        // loadTranslationsFrom(__DIR__.'/../lang') registers ".../Providers/../lang".
+        $path = $this->normalizePath($path);
+        $base = rtrim($this->normalizePath(base_path()), '/') . '/';
 
         if (str_starts_with($path, $base)) {
             return $directory . '/' . substr($path, strlen($base));
@@ -316,6 +318,24 @@ class TranslationManager implements TranslationManagerInterface
         $path = $this->config->get('modules-language.export_path');
 
         return is_string($path) && $path !== '' ? $path : lang_path();
+    }
+
+    /**
+     * Resolve "." and ".." without touching the disk (the file may not exist yet).
+     */
+    protected function normalizePath(string $path): string
+    {
+        $parts = [];
+
+        foreach (explode('/', str_replace('\\', '/', $path)) as $part) {
+            if ($part === '..' && $parts !== [] && end($parts) !== '..' && end($parts) !== '') {
+                array_pop($parts);
+            } elseif ($part !== '.' && ($part !== '' || $parts === [])) {
+                $parts[] = $part;
+            }
+        }
+
+        return implode('/', $parts);
     }
 
     /**
