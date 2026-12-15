@@ -13,9 +13,15 @@ Works with [nwidart/laravel-modules](https://github.com/nWidart/laravel-modules)
 ## Install
 
 ```bash
-composer require foxengineers/laravel-modules-language
+composer require tranvantri/laravel-modules-language
 php artisan migrate
 ```
+
+Requires PHP 8.3+ and Laravel 13.17+. The service provider is discovered automatically.
+
+`php artisan migrate` creates the `languages`, `language_translations` and `language_model_translations` tables.
+Coming from an older version, the same migration copies the rows of the old `phrases` table into
+`language_translations` (one row per locale) and leaves `phrases` in place for you to drop.
 
 Optionally publish the config:
 
